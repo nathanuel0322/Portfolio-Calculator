@@ -16,7 +16,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useMediaQuery } from "react-responsive";
 import "../assets/css/results.css";
 import ProfitsBoard from "../components/results/ProfitsBoard";
-import { DataResult } from "./PastSearches";
+import { DataResult } from "../GlobalFunctions";
 
 interface ResultData {
     date: string;

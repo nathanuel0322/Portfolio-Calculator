@@ -1,4 +1,4 @@
-import { DataResult } from "../../screens/PastSearches";
+import { DataResult } from "../../GlobalFunctions";
 
 export default function ProfitsBoard({ data }: { data: { [key: string]: DataResult } }) {
     return (

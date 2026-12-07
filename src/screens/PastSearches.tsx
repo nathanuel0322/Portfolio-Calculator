@@ -8,7 +8,7 @@ import { PieChart, Pie, Cell, Legend, Tooltip } from "recharts";
 import { useMediaQuery } from "react-responsive";
 
 import styles from "../assets/css/pastsearches.module.css";
-import { AlphaError, getHistoricalDataBySymbol } from "../GlobalFunctions.js";
+import { buildPortfolio } from "../GlobalFunctions.js";
 
 interface PastSearchesProps {
     start: string;
@@ -21,14 +21,6 @@ interface PastSearchesProps {
     timestamp: {
         seconds: number;
     };
-}
-
-export interface DataResult {
-    initialBalance: number;
-    initialDate: string; // Adjust the type if `val.start` is not a string
-    weight: number;
-    data: any[]; // Adjust the type based on the actual structure of `result`
-    sharesondayone: number;
 }
 
 export default function PastSearches() {
@@ -118,57 +110,20 @@ export default function PastSearches() {
                                         : "flex flex-col gap-y-4 justify-center cursor-pointer items-center"
                                 }
                                 onClick={async () => {
-                                    const dataResults: { [key: string]: DataResult } = {};
-                                    await Promise.all(
-                                        val.allocation.map(async (alloc) => {
-                                            const allocBalance = val.balance * (alloc.weight / 100);
-                                            const data = await getHistoricalDataBySymbol(alloc.symbol);
-                                            // if data holds a key titled "Note", then there was an error, and alert to user "API is exhausted, please try again in a minute"
-                                            // if (data["Note"]) {
-                                            if ((data as AlphaError).Note !== undefined) {
-                                                toast.error("API is exhausted, please try again in a minute.", {
-                                                    position: toast.POSITION.TOP_CENTER,
-                                                    theme: "colored",
-                                                });
-                                                return;
-                                            } else {
-                                                const filteredData = Object.entries(data)
-                                                    .filter(([key, _]) => {
-                                                        return key >= val.start && key <= val.finish;
-                                                    })
-                                                    .reverse();
-
-                                                // each entry in filteredData is a new date
-                                                const result = filteredData.map((newdate) => {
-                                                    return {
-                                                        date: newdate[0],
-                                                        close: parseFloat(newdate[1]["4. close"]),
-                                                    };
-                                                });
-
-                                                if (result) {
-                                                    // console.log("result:", result);
-                                                    if (!(alloc.symbol in dataResults)) {
-                                                        dataResults[alloc.symbol] = {
-                                                            initialBalance: parseFloat(allocBalance.toFixed(2)),
-                                                            initialDate: val.start,
-                                                            weight: alloc.weight,
-                                                            data: result,
-                                                            sharesondayone:
-                                                                (val.balance * (alloc.weight / 100)) / result[0].close,
-                                                        };
-                                                    }
-                                                } else {
-                                                    toast.error("Something went wrong! Try again.", {
-                                                        position: toast.POSITION.TOP_CENTER,
-                                                        theme: "colored",
-                                                    });
-                                                }
-                                            }
-                                        })
-                                    );
-                                    // return dataResults;
-                                    if (dataResults) navigate("/results", { state: { filteredRange: dataResults } });
+                                    try {
+                                        const filteredRange = await buildPortfolio(
+                                            val.balance,
+                                            val.start,
+                                            val.finish,
+                                            val.allocation
+                                        );
+                                        navigate("/results", { state: { filteredRange } });
+                                    } catch (error) {
+                                        toast.error((error as Error).message, {
+                                            position: toast.POSITION.TOP_CENTER,
+                                            theme: "colored",
+                                        });
+                                    }
                                 }}
                             >
                                 <div className="flex flex-col justify-center">

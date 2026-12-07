@@ -9,8 +9,7 @@ import { useMediaQuery } from "react-responsive";
 import "../assets/css/home.css";
 import Typed from "typed.js";
 import { PortfolioForm } from "../components/home/PortfolioForm";
-import { AlphaError, getHistoricalDataBySymbol } from "../GlobalFunctions";
-import { DataResult } from "./PastSearches";
+import { buildPortfolio, DataResult } from "../GlobalFunctions";
 
 export interface FormData {
     balance: number;
@@ -68,58 +67,17 @@ export default function Home() {
     useEffect(() => {
         (async () => {
             if (formcomplete && formdata) {
-                const startDate = new Date(formdata.start);
-                const endDate = new Date(formdata.finish);
-                const dataResults: { [key: string]: DataResult } = {};
-                console.log("formdata: ", formdata);
-                await Promise.all(
-                    formdata.allocation.map(async (alloc) => {
-                        const allocBalance = formdata.balance * (alloc.weight / 100);
-                        const data = await getHistoricalDataBySymbol(alloc.symbol);
-                        // if data holds a key titled "Note", then there was an error, and alert to user "API is exhausted, please try again in a minute"
-                        if ((data as AlphaError).Note !== undefined) {
-                            toast.error("API is exhausted, please try again in a minute.", {
-                                position: toast.POSITION.TOP_CENTER,
-                                theme: "colored",
-                            });
-                            return;
-                        } else {
-                            const filteredData = Object.entries(data)
-                                .filter(([key, _]) => {
-                                    const keyasdate = new Date(key);
-                                    return keyasdate >= startDate && keyasdate <= endDate;
-                                })
-                                .reverse();
-
-                            // each entry in filteredData is a new date
-                            const result = filteredData.map((newdate) => {
-                                return {
-                                    date: newdate[0],
-                                    close: parseFloat(newdate[1]["4. close"]),
-                                    adjusted_close: parseFloat(newdate[1]["5. adjusted close"]),
-                                };
-                            });
-
-                            if (result) {
-                                if (!(alloc.symbol in dataResults)) {
-                                    dataResults[alloc.symbol] = {
-                                        initialBalance: parseFloat(allocBalance.toFixed(2)),
-                                        initialDate: startDate.toISOString(),
-                                        weight: alloc.weight,
-                                        data: result,
-                                        sharesondayone: (formdata.balance * (alloc.weight / 100)) / result[0].close,
-                                    };
-                                }
-                            } else {
-                                toast.error("Something went wrong! Try again.", {
-                                    position: toast.POSITION.TOP_CENTER,
-                                    theme: "colored",
-                                });
-                            }
-                        }
-                    })
-                );
-                if (dataResults) setFilteredRange(dataResults);
+                try {
+                    const { balance, start, finish, allocation } = formdata;
+                    setFilteredRange(await buildPortfolio(balance, start, finish, allocation));
+                } catch (error) {
+                    toast.error((error as Error).message, {
+                        position: toast.POSITION.TOP_CENTER,
+                        theme: "colored",
+                    });
+                    setFormData(null);
+                    setFormComplete(null);
+                }
             }
         })();
     }, [formcomplete]);
