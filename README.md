@@ -4,6 +4,8 @@ Pick a few stocks, a starting balance, and a date in the past. The app shows wha
 
 **Live site:** https://portfolio-calculator.pages.dev
 
+![Building a portfolio of AAPL, MSFT, and NVDA from 2015 to today, then viewing the results](docs/demo.gif)
+
 ## Features
 
 - Build a portfolio of up to five US stocks, with a starting balance and a weight for each one.
